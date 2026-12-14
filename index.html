@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e9f4dc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ontdekwereld">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>De Ontdekwereld</title>
+<style>
+:root{--ink:#24352b;--green:#4c8062;--cream:#fffaf0;--yellow:#ffe69a;--pink:#f8d7dc;--blue:#d8ecf5;--shadow:0 5px 18px #30493618}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#eaf5e2,#fff8eb);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);min-height:100vh}
+header{padding:18px 18px 8px;text-align:center}h1{font-size:clamp(27px,6vw,38px);margin:4px 0;color:#315b43}header p{margin:0;color:#58715e}
+main{max-width:900px;margin:auto;padding:12px 16px 36px}.islands{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:13px}
+.island,.panel{border:0;border-radius:22px;padding:17px;background:#fffdf7;box-shadow:var(--shadow);color:var(--ink)}
+.island{min-height:142px;text-align:center;font-size:17px;font-weight:700;cursor:pointer;border-bottom:5px solid #d5e6ce}
+.island .emoji{display:block;font-size:42px;margin-bottom:8px}.island small{display:block;font-size:12px;font-weight:500;color:#687b6d;margin-top:4px}
+.panel{margin-top:16px;padding:20px}.hidden{display:none!important}.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:12px 16px;background:#e6f0df;color:#294a35;font-weight:650}
+button.primary{background:#4d8060;color:white}button.soft{background:#f8e9b9}button:focus,input:focus{outline:3px solid #e6b84f;outline-offset:2px}
+.prompt{font-size:clamp(21px,5vw,29px);font-weight:750;margin:16px 0}.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.answer{background:#e8f1f8;min-height:62px;font-size:19px}
+.feedback{min-height:34px;font-weight:700;margin:14px 0}.muted{color:#687b6d;font-size:14px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+textarea{width:100%;min-height:130px;border:2px solid #d7e5d4;border-radius:15px;padding:12px;font:inherit}
+input{font:inherit;padding:12px;border:2px solid #d7e5d4;border-radius:12px;max-width:100%}
+canvas{width:100%;height:280px;background:white;border:2px dashed #bfd4c0;border-radius:16px;touch-action:none}
+footer{text-align:center;padding:12px;color:#718174;font-size:12px}
+@media(max-width:420px){.islands{grid-template-columns:repeat(2,minmax(0,1fr))}.island{padding:12px;min-height:130px}.answers{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>🌈 De Ontdekwereld</h1><p>Elke dag iets nieuws ontdekken!</p></header>
+<main>
+<section id="home">
+  <div class="panel"><div class="topline"><div><strong>Welkom, ontdekkingsreiziger!</strong><div class="muted">Kies een eiland en begin aan een korte ontdekkingstocht.</div></div><button id="parentOpen" class="soft">🔒 Ouders</button></div></div>
+  <div class="islands" style="margin-top:14px">
+    <button class="island" data-island="letters"><span class="emoji">🌴</span>Letterjungle<small>Letters en klanken</small></button>
+    <button class="island" data-island="numbers"><span class="emoji">🐚</span>Cijferbaai<small>Tellen en rekenen</small></button>
+    <button class="island" data-island="nature"><span class="emoji">🦋</span>Natuureiland<small>Dieren en natuur</small></button>
+    <button class="island" data-island="puzzles"><span class="emoji">🧩</span>Puzzelberg<small>Logisch nadenken</small></button>
+    <button class="island" data-island="stories"><span class="emoji">🚀</span>Verhalenwolk<small>Luisteren en fantaseren</small></button>
+    <button class="island" data-island="create"><span class="emoji">🎨</span>Creatief eiland<small>Tekenen en maken</small></button>
+  </div>
+</section>
+<section id="game" class="panel hidden">
+ <div class="topline"><button id="homeBtn">← Eilanden</button><span class="muted" id="progress"></span></div>
+ <h2 id="islandTitle"></h2><div id="prompt" class="prompt"></div>
+ <div id="answers" class="answers"></div><div id="feedback" class="feedback" aria-live="polite"></div>
+ <div class="actions"><button id="speak" class="soft">🔊 Lees voor</button><button id="next" class="primary">Volgende opdracht →</button></div>
+</section>
+<section id="createPanel" class="panel hidden">
+ <div class="topline"><button id="createBack">← Eilanden</button><strong>🎨 Mijn tekenatelier</strong></div>
+ <p class="muted">Maak een mooie tekening. Gebruik je vinger of een stylus.</p>
+ <canvas id="canvas" width="900" height="520"></canvas>
+ <div class="actions"><button id="clearCanvas">Wis alles</button><button id="saveCanvas" class="primary">Bewaar tekening</button></div>
+</section>
+<section id="parent" class="panel hidden">
+ <div class="topline"><button id="parentBack">← Eilanden</button><strong>Ouderomgeving</strong></div>
+ <div id="pinSetup" class="hidden"><p>Stel een pincode van 4 cijfers in.</p><input id="newPin" inputmode="numeric" maxlength="4" placeholder="Nieuwe pincode"><button id="savePin" class="primary">Pincode instellen</button></div>
+ <div id="pinEnter" class="hidden"><p>Voer de ouderpincode in.</p><input id="enteredPin" inputmode="numeric" maxlength="4" placeholder="4 cijfers"><button id="unlock" class="primary">Ontgrendel</button><div id="pinError" class="feedback"></div></div>
+ <div id="parentContent" class="hidden"><h3>Voortgang</h3><p id="stats"></p><h3>Instellingen</h3><label><input type="checkbox" id="voiceToggle" checked> Voorlezen beschikbaar maken</label><p class="muted">Voortgang en instellingen worden op dit apparaat bewaard. Er is geen account of synchronisatie.</p><button id="resetProgress">Wis voortgang</button><button id="changePin">Wijzig pincode</button></div>
+</section>
+</main><footer>De Ontdekwereld · Geen advertenties · Geen aankopen</footer>
+<script>
+const data={
+letters:{title:"🌴 Letterjungle",items:[
+["Welke letter hoor je vooraan in ‘maan’?","M","S","T",0],
+["Welke van deze woorden begint met de B?","Boom","Vis","Roos",0],
+["Welke letter komt na A?","C","B","D",1],
+["Waar zie je de letter K?","KAT","ZON","BAL",0],
+["Welk woord rijmt op ‘maan’?","Haan","Boom","Vis",0]]},
+numbers:{title:"🐚 Cijferbaai",items:[
+["Hoeveel vingers zie je aan één hand?","5","3","8",0],
+["Wat is 2 + 1?","2","3","4",1],
+["Welk getal komt na 4?","6","3","5",2],
+["Je hebt 3 appels en krijgt er 1 bij. Hoeveel?","3","4","5",1],
+["Wat is minder: 2 of 5?","2","5","Evenveel",0]]},
+nature:{title:"🦋 Natuureiland",items:[
+["Welk dier maakt honing?","Bij","Kat","Eend",0],
+["Wat groeit er aan een boom?","Wielen","Bladeren","Schelpen",1],
+["Welk dier leeft in het water?","Konijn","Dolfijn","Paard",1],
+["Wat heeft een plant nodig om te groeien?","Licht en water","Snoep","Een kussen",0],
+["Welk seizoen komt na de zomer?","Winter","Lente","Herfst",2]]},
+puzzles:{title:"🧩 Puzzelberg",items:[
+["Wat hoort niet in het rijtje? Appel, peer, banaan, sok","Appel","Sok","Peer",1],
+["Wat komt hierna? 🔴 🔵 🔴 🔵 ...","Rood","Groen","Geel",0],
+["Welke vorm heeft geen hoeken?","Vierkant","Driehoek","Cirkel",2],
+["Wat is het zwaarst?","Veertje","Steen","Pluisje",1],
+["Wat hoort bij een sleutel?","Een slot","Een schoen","Een lepel",0]]},
+stories:{title:"🚀 Verhalenwolk",items:[
+["Luister naar het verhaaltje en kies: wat vond de kleine astronaut op de maan?","Een glinsterende steen","Een fiets","Een appel",0,"Op een stille avond vloog Noor met haar raket naar de maan. Daar vond ze een glinsterende steen die zachtjes licht gaf. Noor nam hem mee naar haar ruimtestation."],
+["Wat hielp het eendje de weg naar huis te vinden?","Een sterrenkaart","Een kompasbloem","Een ballon",1,"Eendje Puk was verdwaald in het hoge riet. Een bloem draaide met haar blaadjes naar de vijver. Puk volgde de bloem en vond zijn familie terug."],
+["Wat bouwden de bosdieren samen?","Een boomhut","Een zandkasteel","Een raket",0,"De eekhoorn verzamelde takjes, de das bracht mos en de uil zocht mooie bladeren. Samen bouwden de dieren een fijne boomhut."]]}
+};
+let current="",index=0,correct=0,answered=false;
+const $=id=>document.getElementById(id);
+function show(id){["home","game","createPanel","parent"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
+function say(t){if(!("speechSynthesis" in window))return; speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang="nl-NL";u.rate=.88;speechSynthesis.speak(u)}
+function start(k){current=k;index=0;correct=0;if(k==="create"){show("createPanel");return}show("game");render()}
+function render(){let d=data[current],item=d.items[index];$("islandTitle").textContent=d.title;$("progress").textContent=`Opdracht ${index+1} van ${d.items.length}`;$("prompt").textContent=item[0];$("answers").innerHTML="";$("feedback").textContent="";answered=false;
+ item.slice(1,4).forEach((a,i)=>{let b=document.createElement("button");b.className="answer";b.textContent=a;b.onclick=()=>choose(i);$("answers").appendChild(b)});
+ if(item[5])say(item[5]+" "+item[0]);else say(item[0]);
+}
+function choose(n){if(answered)return;answered=true;let item=data[current].items[index];if(n===item[4]){correct++;$("feedback").textContent="⭐ Goed gedaan! Dat heb je knap ontdekt.";say("Goed gedaan!")}else{$("feedback").textContent="Bijna! Het goede antwoord is "+item[item[4]+1]+".";say("Bijna. Het goede antwoord is "+item[item[4]+1])}
+ document.querySelectorAll(".answer").forEach((b,i)=>{b.disabled=true;if(i===item[4])b.style.background="#d9efcf"});
+ let s=JSON.parse(localStorage.getItem("owStats")||'{"done":0,"correct":0}');s.done++;if(n===item[4])s.correct++;localStorage.setItem("owStats",JSON.stringify(s));
+}
+$("next").onclick=()=>{if(!answered){$("feedback").textContent="Kies eerst een antwoord.";return}if(index<data[current].items.length-1){index++;render()}else{$("prompt").textContent="Wat heb je goed ontdekt! 🎉";$("answers").innerHTML="";$("feedback").textContent=`Je had ${correct} van de ${data[current].items.length} goed.`;$("next").textContent="Terug naar de eilanden";$("next").onclick=()=>{show("home");$("next").textContent="Volgende opdracht →";$("next").onclick=()=>{}}}};
+$("speak").onclick=()=>{let it=data[current].items[index];say(it[5]?it[5]+" "+it[0]:it[0]+" "+it.slice(1,4).join(". "))};
+document.querySelectorAll("[data-island]").forEach(b=>b.onclick=()=>start(b.dataset.island));
+$("homeBtn").onclick=()=>show("home");$("createBack").onclick=()=>show("home");
+$("parentOpen").onclick=()=>{show("parent");let has=!!localStorage.getItem("owPinHash");$("pinSetup").classList.toggle("hidden",has);$("pinEnter").classList.toggle("hidden",!has);$("parentContent").classList.add("hidden")};
+$("parentBack").onclick=()=>show("home");
+async function hashPin(p){let bytes=new TextEncoder().encode(p);let digest=await crypto.subtle.digest("SHA-256",bytes);return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+$("savePin").onclick=async()=>{let p=$("newPin").value;if(!/^\d{4}$/.test(p)){alert("Kies precies 4 cijfers.");return}localStorage.setItem("owPinHash",await hashPin(p));$("pinSetup").classList.add("hidden");$("pinEnter").classList.remove("hidden");$("newPin").value=""};
+$("unlock").onclick=async()=>{let p=$("enteredPin").value;if(await hashPin(p)==localStorage.getItem("owPinHash")){ $("pinEnter").classList.add("hidden");$("parentContent").classList.remove("hidden");let s=JSON.parse(localStorage.getItem("owStats")||'{"done":0,"correct":0}');$("stats").textContent=`Er zijn ${s.done} opdrachten gemaakt, waarvan ${s.correct} goed beantwoord.`;$("pinError").textContent=""}else $("pinError").textContent="Dat is niet de juiste pincode."};
+$("resetProgress").onclick=()=>{if(confirm("Weet je zeker dat je de voortgang wilt wissen?")){localStorage.removeItem("owStats");$("stats").textContent="Voortgang gewist."}};
+$("changePin").onclick=()=>{localStorage.removeItem("owPinHash");$("parentContent").classList.add("hidden");$("pinSetup").classList.remove("hidden")};
+$("voiceToggle").onchange=e=>{localStorage.setItem("owVoice",e.target.checked?"1":"0")};
+const canvas=$("canvas"),ctx=canvas.getContext("2d");ctx.lineWidth=7;ctx.lineCap="round";ctx.strokeStyle="#315b43";let drawing=false;
+function pos(e){let r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
+canvas.addEventListener("pointerdown",e=>{drawing=true;let p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener("pointermove",e=>{if(!drawing)return;let p=pos(e);ctx.lineTo(p.x,p.y);ctx.stroke()});
+["pointerup","pointercancel","pointerleave"].forEach(ev=>canvas.addEventListener(ev,()=>drawing=false));
+$("clearCanvas").onclick=()=>ctx.clearRect(0,0,canvas.width,canvas.height);
+$("saveCanvas").onclick=()=>{let a=document.createElement("a");a.download="mijn-tekening.png";a.href=canvas.toDataURL("image/png");a.click()};
+if(localStorage.getItem("owVoice")==="0"){} 
+if ("serviceWorker" in navigator) { window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{})); }
+</script>
+</body></html>
